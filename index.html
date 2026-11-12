@@ -136,6 +136,11 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .panel{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .phead{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
 .phead h2{margin:0 0 0 4px;font-family:var(--f-display);font-weight:800;font-size:2.1rem;line-height:1;letter-spacing:-.01em}
+.ynav{display:flex;align-items:center;gap:4px}
+.ynav h2{margin:0 4px;font-variant-numeric:tabular-nums}
+.ystep{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:var(--paper);color:var(--ink)}
+.ystep svg{width:18px;height:18px}
+.ystep:disabled{opacity:.3;cursor:default}
 .back{height:44px;display:inline-flex;align-items:center;gap:2px;padding:0 14px 0 8px;border-radius:14px;background:var(--paper);font-weight:700}
 .back .chev{width:18px;height:18px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding-left:4px;font-size:.8rem;font-weight:600;color:var(--muted)}
@@ -242,11 +247,19 @@ body{margin:0;font-size:14px}
 </main>
 
 <div class="overlay" id="overlay" hidden lang="es">
-  <div class="panel" role="dialog" aria-modal="true" aria-label="Calendario 2026">
+  <div class="panel" role="dialog" aria-modal="true" aria-label="Calendario">
     <header class="phead">
-      <h2 id="ptitle">2026</h2>
+      <div class="ynav" id="ynav">
+        <button class="ystep" type="button" data-ystep="-1" aria-label="Año anterior">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none"/></svg>
+        </button>
+        <h2 id="ptitle">2026</h2>
+        <button class="ystep" type="button" data-ystep="1" aria-label="Año siguiente">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none"/></svg>
+        </button>
+      </div>
       <button class="back" id="back" type="button" hidden>
-        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none"/></svg>2026
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none"/></svg><span id="backLabel">2026</span>
       </button>
       <button class="icon-btn" id="closeCal" type="button" aria-label="Cerrar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none"/></svg>
@@ -265,37 +278,78 @@ body{margin:0;font-size:14px}
 
 <script>
 (() => {
-  const YEAR = 2026;
-  const CHILE = {
-    "01-01":"Año Nuevo",
-    "04-03":"Viernes Santo",
-    "04-04":"Sábado Santo",
-    "05-01":"Día Nacional del Trabajo",
-    "05-21":"Día de las Glorias Navales",
-    "06-21":"Día Nacional de los Pueblos Indígenas",
-    "06-29":"San Pedro y San Pablo",
-    "07-16":"Día de la Virgen del Carmen",
-    "08-15":"Asunción de la Virgen",
-    "09-18":"Independencia Nacional",
-    "09-19":"Día de las Glorias del Ejército",
-    "10-12":"Encuentro de Dos Mundos",
-    "10-31":"Día de las Iglesias Evangélicas y Protestantes",
-    "11-01":"Día de Todos los Santos",
-    "12-08":"Inmaculada Concepción",
-    "12-25":"Navidad"
+  // Feriados por año, con el formato "MM-DD": "Nombre".
+  // Para agregar un año, copia un bloque completo, cambia el año y pon sus fechas.
+  const FERIADOS = {
+    2026: {
+      chile: {
+        "01-01":"Año Nuevo",
+        "04-03":"Viernes Santo",
+        "04-04":"Sábado Santo",
+        "05-01":"Día Nacional del Trabajo",
+        "05-21":"Día de las Glorias Navales",
+        "06-21":"Día Nacional de los Pueblos Indígenas",
+        "06-29":"San Pedro y San Pablo",
+        "07-16":"Día de la Virgen del Carmen",
+        "08-15":"Asunción de la Virgen",
+        "09-18":"Independencia Nacional",
+        "09-19":"Día de las Glorias del Ejército",
+        "10-12":"Encuentro de Dos Mundos",
+        "10-31":"Día de las Iglesias Evangélicas y Protestantes",
+        "11-01":"Día de Todos los Santos",
+        "12-08":"Inmaculada Concepción",
+        "12-25":"Navidad"
+      },
+      cepal: {
+        "01-01":"Año Nuevo",
+        "03-20":"Eid al-Fitr",
+        "04-03":"Viernes Santo",
+        "05-01":"Día Nacional del Trabajo",
+        "05-27":"Eid al-Adha",
+        "06-29":"San Pedro y San Pablo",
+        "09-18":"Independencia Nacional",
+        "10-12":"Encuentro de Dos Mundos",
+        "12-08":"Inmaculada Concepción",
+        "12-25":"Navidad"
+      }
+    },
+    2027: {
+      chile: {
+        "01-01":"Año Nuevo",
+        "03-26":"Viernes Santo",
+        "03-27":"Sábado Santo",
+        "05-01":"Día Nacional del Trabajo",
+        "05-21":"Día de las Glorias Navales",
+        "06-21":"Día Nacional de los Pueblos Indígenas",
+        "06-28":"San Pedro y San Pablo",
+        "07-16":"Día de la Virgen del Carmen",
+        "08-15":"Asunción de la Virgen",
+        "09-17":"Feriado adicional de Fiestas Patrias",
+        "09-18":"Independencia Nacional",
+        "09-19":"Día de las Glorias del Ejército",
+        "10-11":"Encuentro de Dos Mundos",
+        "10-31":"Día de las Iglesias Evangélicas y Protestantes",
+        "11-01":"Día de Todos los Santos",
+        "12-08":"Inmaculada Concepción",
+        "12-25":"Navidad"
+      },
+      cepal: {
+        "01-01":"Año Nuevo",
+        "03-09":"Eid al-Fitr",
+        "03-26":"Viernes Santo",
+        "05-17":"Eid al-Adha",
+        "06-21":"Día Nacional de los Pueblos Indígenas",
+        "06-28":"San Pedro y San Pablo",
+        "09-17":"Fiestas Patrias",
+        "10-11":"Encuentro de Dos Mundos",
+        "11-01":"Día de Todos los Santos",
+        "12-08":"Inmaculada Concepción"
+      }
+    }
   };
-  const CEPAL = {
-    "01-01":"Año Nuevo",
-    "03-20":"Eid al-Fitr",
-    "04-03":"Viernes Santo",
-    "05-01":"Día Nacional del Trabajo",
-    "05-27":"Eid al-Adha",
-    "06-29":"San Pedro y San Pablo",
-    "09-18":"Independencia Nacional",
-    "10-12":"Encuentro de Dos Mundos",
-    "12-08":"Inmaculada Concepción",
-    "12-25":"Navidad"
-  };
+  const YEARS = Object.keys(FERIADOS).map(Number).sort((a, b) => a - b);
+  const FIRST = YEARS[0], LAST = YEARS[YEARS.length - 1];
+
   const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
   const DIAS = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
   const DIAS_C = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -307,17 +361,18 @@ body{margin:0;font-size:14px}
   const add = (d, n) => ymd(d.getFullYear(), d.getMonth(), d.getDate() + n);
   const keyOf = d => pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   const same = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-  const inYear = d => d.getFullYear() === YEAR;
+  const hasData = d => !!FERIADOS[d.getFullYear()];
   const daysBetween = (a, b) => Math.round((b - a) / 864e5);
   const dayOfYear = d => daysBetween(ymd(d.getFullYear(), 0, 1), d) + 1;
+  const daysInYear = y => daysBetween(ymd(y, 0, 1), ymd(y + 1, 0, 1));
   const today = () => { const t = new Date(); return ymd(t.getFullYear(), t.getMonth(), t.getDate()); };
-  const clamp = d => d.getFullYear() < YEAR ? ymd(YEAR, 0, 1) : d.getFullYear() > YEAR ? ymd(YEAR, 11, 31) : d;
+  const clamp = d => d.getFullYear() < FIRST ? ymd(FIRST, 0, 1) : d.getFullYear() > LAST ? ymd(LAST, 11, 31) : d;
 
   function info(d) {
-    const dow = d.getDay();
-    if (!inYear(d)) return { kind: "out", tag: null, dow };
+    const dow = d.getDay(), data = FERIADOS[d.getFullYear()];
+    if (!data) return { kind: "out", tag: null, dow };
     const k = keyOf(d);
-    const chileName = CHILE[k] || null, cepalName = CEPAL[k] || null;
+    const chileName = data.chile[k] || null, cepalName = data.cepal[k] || null;
     // kind: color de la fecha (los domingos van en rojo); tag: feriado con nombre que se indica en texto
     const red = !!chileName || dow === 0;
     const kind = red && cepalName ? "both" : red ? "chile" : cepalName ? "cepal" : "none";
@@ -325,24 +380,25 @@ body{margin:0;font-size:14px}
     return { kind, tag, dow, chile: !!chileName, cepal: !!cepalName, named: !!tag, name: chileName || cepalName };
   }
   function label(i) {
-    if (i.kind === "out") return "Fuera de " + YEAR;
+    if (i.kind === "out") return "Sin feriados cargados";
     if (i.tag === "both") return "Feriado Chile y CEPAL";
     if (i.tag === "chile") return "Feriado Chile";
     if (i.tag === "cepal") return "Feriado CEPAL";
     return "";
   }
   function nextHoliday(d) {
-    for (let x = add(d, 1); inYear(x); x = add(x, 1)) if (info(x).named) return x;
+    for (let x = add(d, 1); x.getFullYear() <= LAST; x = add(x, 1)) if (info(x).named) return x;
     return null;
   }
 
   let cur = clamp(today());
   let lastToday = today();
+  let viewYear = cur.getFullYear();
   let viewMonth = cur.getMonth();
 
   const $sheet = $("sheet"), $main = $("main"), $num = $("num"), $status = $("status"), $hname = $("hname");
   const $prev = $("prev"), $next = $("next"), $todayBtn = $("todayBtn");
-  const $ov = $("overlay"), $year = $("yearView"), $monthView = $("monthView"), $ptitle = $("ptitle"), $back = $("back");
+  const $ov = $("overlay"), $year = $("yearView"), $monthView = $("monthView"), $ptitle = $("ptitle"), $back = $("back"), $ynav = $("ynav");
 
   function neighbor(el, d) {
     const i = info(d);
@@ -354,17 +410,17 @@ body{margin:0;font-size:14px}
     el.dataset.tag = i.tag || "";
     st.textContent = lb;
     st.hidden = !lb;
-    el.setAttribute("aria-label", cap(DIAS[d.getDay()]) + " " + d.getDate() + " de " + MESES[d.getMonth()] + (lb ? ": " + lb : ""));
+    el.setAttribute("aria-label", cap(DIAS[d.getDay()]) + " " + d.getDate() + " de " + MESES[d.getMonth()] + " de " + d.getFullYear() + (lb ? ": " + lb : ""));
   }
 
   function render(dir) {
-    const i = info(cur), t = today(), isToday = same(cur, t);
+    const i = info(cur), t = today(), isToday = same(cur, t), y = cur.getFullYear();
     $sheet.dataset.kind = i.kind;
     $("month").textContent = MESES[cur.getMonth()];
     $("weekday").textContent = cap(DIAS[i.dow]);
     $num.textContent = cur.getDate();
-    $("yday").textContent = (isToday ? "Hoy" : YEAR) + " · día " + dayOfYear(cur) + " de 365";
-    $todayBtn.hidden = isToday || !inYear(t);
+    $("yday").textContent = (isToday ? "Hoy" : y) + " · día " + dayOfYear(cur) + " de " + daysInYear(y);
+    $todayBtn.hidden = isToday || !hasData(t);
 
     let chips = "";
     if (i.chile) chips += '<span class="chip chile">Feriado Chile</span>';
@@ -379,9 +435,10 @@ body{margin:0;font-size:14px}
       $hname.className = "hname next";
       if (n) {
         const diff = daysBetween(cur, n);
-        $hname.textContent = "Próximo feriado: " + DIAS[n.getDay()] + " " + n.getDate() + " de " + MESES[n.getMonth()] + ", " + (diff === 1 ? "mañana" : "en " + diff + " días");
+        const anio = n.getFullYear() !== y ? " de " + n.getFullYear() : "";
+        $hname.textContent = "Próximo feriado: " + DIAS[n.getDay()] + " " + n.getDate() + " de " + MESES[n.getMonth()] + anio + ", " + (diff === 1 ? "mañana" : "en " + diff + " días");
       } else {
-        $hname.textContent = "No quedan feriados en " + YEAR;
+        $hname.textContent = "No hay más feriados cargados";
       }
     }
 
@@ -397,7 +454,7 @@ body{margin:0;font-size:14px}
 
   function go(n) {
     const d = add(cur, n);
-    if (!inYear(d)) return;
+    if (!hasData(d)) return;
     cur = d;
     render(n);
   }
@@ -433,44 +490,50 @@ body{margin:0;font-size:14px}
     if (same(dt, cur)) c.push("sel");
     return c.join(" ");
   }
-  const offset = m => (ymd(YEAR, m, 1).getDay() + 6) % 7;
-  const daysIn = m => ymd(YEAR, m + 1, 0).getDate();
+  const offset = (y, m) => (ymd(y, m, 1).getDay() + 6) % 7;
+  const daysIn = (y, m) => ymd(y, m + 1, 0).getDate();
 
-  function showYear() {
+  function showYear(y) {
+    viewYear = y;
     const t = today();
     let h = "";
     for (let m = 0; m < 12; m++) {
-      const isCur = inYear(t) && t.getMonth() === m;
-      h += '<button type="button" class="mini' + (isCur ? " cur" : "") + '" data-m="' + m + '" aria-label="Ver ' + MESES[m] + '">';
+      const isCur = t.getFullYear() === y && t.getMonth() === m;
+      h += '<button type="button" class="mini' + (isCur ? " cur" : "") + '" data-m="' + m + '" aria-label="Ver ' + MESES[m] + " de " + y + '">';
       h += '<span class="mt">' + MESES[m] + '</span><span class="mgr" aria-hidden="true">';
-      for (let k = 0; k < offset(m); k++) h += "<span></span>";
-      for (let d = 1; d <= daysIn(m); d++) h += '<span class="d ' + dayClass(ymd(YEAR, m, d)) + '">' + d + "</span>";
+      for (let k = 0; k < offset(y, m); k++) h += "<span></span>";
+      for (let d = 1; d <= daysIn(y, m); d++) h += '<span class="d ' + dayClass(ymd(y, m, d)) + '">' + d + "</span>";
       h += "</span></button>";
     }
     $year.innerHTML = h;
+    $ptitle.textContent = y;
+    $ynav.querySelector('[data-ystep="-1"]').disabled = y <= FIRST;
+    $ynav.querySelector('[data-ystep="1"]').disabled = y >= LAST;
     $year.hidden = false;
     $monthView.hidden = true;
-    $ptitle.hidden = false;
+    $ynav.hidden = false;
     $back.hidden = true;
   }
 
-  function showMonth(m) {
+  function showMonth(y, m) {
+    viewYear = y;
     viewMonth = m;
+    const atStart = y === FIRST && m === 0, atEnd = y === LAST && m === 11;
     let h = '<div class="mcard"><div class="mnav">';
-    h += '<button type="button" class="icon-btn" data-step="-1" aria-label="Mes anterior"' + (m === 0 ? " disabled" : "") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none"/></svg></button>';
-    h += "<h3>" + MESES[m] + " " + YEAR + "</h3>";
-    h += '<button type="button" class="icon-btn" data-step="1" aria-label="Mes siguiente"' + (m === 11 ? " disabled" : "") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none"/></svg></button>';
+    h += '<button type="button" class="icon-btn" data-step="-1" aria-label="Mes anterior"' + (atStart ? " disabled" : "") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none"/></svg></button>';
+    h += "<h3>" + MESES[m] + " " + y + "</h3>";
+    h += '<button type="button" class="icon-btn" data-step="1" aria-label="Mes siguiente"' + (atEnd ? " disabled" : "") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none"/></svg></button>';
     h += '</div><div class="wk" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="mgrid">';
-    for (let k = 0; k < offset(m); k++) h += "<span></span>";
-    for (let d = 1; d <= daysIn(m); d++) {
-      const dt = ymd(YEAR, m, d), lb = label(info(dt));
+    for (let k = 0; k < offset(y, m); k++) h += "<span></span>";
+    for (let d = 1; d <= daysIn(y, m); d++) {
+      const dt = ymd(y, m, d), lb = label(info(dt));
       h += '<button type="button" class="d ' + dayClass(dt) + '" data-d="' + d + '" aria-label="' + cap(DIAS[dt.getDay()]) + " " + d + " de " + MESES[m] + (lb ? ": " + lb : "") + '">' + d + "</button>";
     }
     h += "</div></div>";
 
     let list = "";
-    for (let d = 1; d <= daysIn(m); d++) {
-      const dt = ymd(YEAR, m, d), i = info(dt);
+    for (let d = 1; d <= daysIn(y, m); d++) {
+      const dt = ymd(y, m, d), i = info(dt);
       if (!i.named) continue;
       const who = i.tag === "both" ? "Chile y CEPAL" : i.tag === "chile" ? "Chile" : "CEPAL";
       list += '<li><button type="button" data-d="' + d + '" data-kind="' + i.tag + '"><span class="ld"><b>' + d + "</b><small>" + DIAS_C[dt.getDay()] + '</small></span><span class="ln"><strong>' + i.name + "</strong><span>Feriado " + who + "</span></span></button></li>";
@@ -479,15 +542,16 @@ body{margin:0;font-size:14px}
     h += list ? '<ul class="hol">' + list + "</ul>" : '<p class="empty">Este mes no tiene feriados, aparte de los domingos.</p>';
 
     $monthView.innerHTML = h;
+    $("backLabel").textContent = y;
     $monthView.hidden = false;
     $year.hidden = true;
-    $ptitle.hidden = true;
+    $ynav.hidden = true;
     $back.hidden = false;
     $ov.scrollTop = 0;
   }
 
   function openCal() {
-    showYear();
+    showYear(cur.getFullYear());
     $ov.hidden = false;
     $ov.scrollTop = 0;
     $ov.classList.remove("open");
@@ -505,16 +569,28 @@ body{margin:0;font-size:14px}
 
   $("openCal").addEventListener("click", openCal);
   $("closeCal").addEventListener("click", closeCal);
-  $back.addEventListener("click", showYear);
+  $back.addEventListener("click", () => showYear(viewYear));
+  $ynav.addEventListener("click", e => {
+    const s = e.target.closest("[data-ystep]");
+    if (!s || s.disabled) return;
+    const y = viewYear + +s.dataset.ystep;
+    if (FERIADOS[y]) showYear(y);
+  });
   $year.addEventListener("click", e => {
     const b = e.target.closest("[data-m]");
-    if (b) showMonth(+b.dataset.m);
+    if (b) showMonth(viewYear, +b.dataset.m);
   });
   $monthView.addEventListener("click", e => {
     const s = e.target.closest("[data-step]");
-    if (s && !s.disabled) { showMonth(viewMonth + +s.dataset.step); return; }
+    if (s && !s.disabled) {
+      const m = viewMonth + +s.dataset.step;
+      if (m < 0) showMonth(viewYear - 1, 11);
+      else if (m > 11) showMonth(viewYear + 1, 0);
+      else showMonth(viewYear, m);
+      return;
+    }
     const b = e.target.closest("[data-d]");
-    if (b) { setDate(ymd(YEAR, viewMonth, +b.dataset.d)); closeCal(); }
+    if (b) { setDate(ymd(viewYear, viewMonth, +b.dataset.d)); closeCal(); }
   });
 
   document.addEventListener("keydown", e => {

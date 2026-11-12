@@ -1,6 +1,6 @@
 # Calendario Chile y CEPAL
 
-Calendario diario para el iPhone con el estilo de una hoja de calendario de taco. Muestra la fecha del día con un número grande e indica si es feriado de Chile, de la CEPAL o de ambos; los días hábiles no llevan etiqueta y los domingos se muestran en rojo. Abajo aparecen el día anterior y el siguiente con su estado, y el ícono de calendario abre los 12 meses de 2026 para consultar cualquier fecha.
+Calendario diario para el iPhone con el estilo de una hoja de calendario de taco. Muestra la fecha del día con un número grande e indica si es feriado de Chile, de la CEPAL o de ambos; los días hábiles no llevan etiqueta y los domingos se muestran en rojo. Abajo aparecen el día anterior y el siguiente con su estado, y el ícono de calendario abre los meses de cada año cargado para consultar cualquier fecha.
 
 ## Uso
 
@@ -36,6 +36,9 @@ Para la pantalla bloqueada: mantenla presionada, toca **Personalizar → Pantall
 
 El widget se actualiza solo cada medianoche. Si publicas la app en otra dirección (por ejemplo, Vercel), cambia la línea `APP_URL` al comienzo del script.
 
-## Actualizar los feriados
+## Agregar o cambiar feriados
 
-Los feriados están en los objetos `CHILE` y `CEPAL` (formato `"MM-DD": "Nombre"`) y el año en la constante `YEAR`, en dos archivos: `index.html` (la app) y `widget/calendario-widget.js` (el widget). Después de cambiar el widget, vuelve a copiarlo en Scriptable.
+Hay feriados cargados para 2026 y 2027. Están agrupados por año en el objeto `FERIADOS`, con el formato `"MM-DD": "Nombre"`, en dos archivos: `index.html` (la app) y `widget/calendario-widget.js` (el widget).
+
+Para agregar un año, copia el bloque completo de un año, cambia el número del año y escribe sus fechas en `chile` y en `cepal`. La app y el widget toman los años nuevos automáticamente. Después de cambiar el widget, vuelve a copiarlo en Scriptable.
+

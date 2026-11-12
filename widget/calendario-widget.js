@@ -10,37 +10,76 @@
 const APP_URL = "https://pablocarvallo.github.io/calendario/";
 
 // ---------- Feriados (los mismos de index.html) ----------
-const YEAR = 2026;
-const CHILE = {
-  "01-01": "Año Nuevo",
-  "04-03": "Viernes Santo",
-  "04-04": "Sábado Santo",
-  "05-01": "Día Nacional del Trabajo",
-  "05-21": "Día de las Glorias Navales",
-  "06-21": "Día Nacional de los Pueblos Indígenas",
-  "06-29": "San Pedro y San Pablo",
-  "07-16": "Día de la Virgen del Carmen",
-  "08-15": "Asunción de la Virgen",
-  "09-18": "Independencia Nacional",
-  "09-19": "Día de las Glorias del Ejército",
-  "10-12": "Encuentro de Dos Mundos",
-  "10-31": "Día de las Iglesias Evangélicas y Protestantes",
-  "11-01": "Día de Todos los Santos",
-  "12-08": "Inmaculada Concepción",
-  "12-25": "Navidad"
+// Feriados por año, con el formato "MM-DD": "Nombre".
+// Para agregar un año, copia un bloque completo, cambia el año y pon sus fechas.
+const FERIADOS = {
+  2026: {
+    chile: {
+      "01-01": "Año Nuevo",
+      "04-03": "Viernes Santo",
+      "04-04": "Sábado Santo",
+      "05-01": "Día Nacional del Trabajo",
+      "05-21": "Día de las Glorias Navales",
+      "06-21": "Día Nacional de los Pueblos Indígenas",
+      "06-29": "San Pedro y San Pablo",
+      "07-16": "Día de la Virgen del Carmen",
+      "08-15": "Asunción de la Virgen",
+      "09-18": "Independencia Nacional",
+      "09-19": "Día de las Glorias del Ejército",
+      "10-12": "Encuentro de Dos Mundos",
+      "10-31": "Día de las Iglesias Evangélicas y Protestantes",
+      "11-01": "Día de Todos los Santos",
+      "12-08": "Inmaculada Concepción",
+      "12-25": "Navidad"
+    },
+    cepal: {
+      "01-01": "Año Nuevo",
+      "03-20": "Eid al-Fitr",
+      "04-03": "Viernes Santo",
+      "05-01": "Día Nacional del Trabajo",
+      "05-27": "Eid al-Adha",
+      "06-29": "San Pedro y San Pablo",
+      "09-18": "Independencia Nacional",
+      "10-12": "Encuentro de Dos Mundos",
+      "12-08": "Inmaculada Concepción",
+      "12-25": "Navidad"
+    }
+  },
+  2027: {
+    chile: {
+      "01-01": "Año Nuevo",
+      "03-26": "Viernes Santo",
+      "03-27": "Sábado Santo",
+      "05-01": "Día Nacional del Trabajo",
+      "05-21": "Día de las Glorias Navales",
+      "06-21": "Día Nacional de los Pueblos Indígenas",
+      "06-28": "San Pedro y San Pablo",
+      "07-16": "Día de la Virgen del Carmen",
+      "08-15": "Asunción de la Virgen",
+      "09-17": "Feriado adicional de Fiestas Patrias",
+      "09-18": "Independencia Nacional",
+      "09-19": "Día de las Glorias del Ejército",
+      "10-11": "Encuentro de Dos Mundos",
+      "10-31": "Día de las Iglesias Evangélicas y Protestantes",
+      "11-01": "Día de Todos los Santos",
+      "12-08": "Inmaculada Concepción",
+      "12-25": "Navidad"
+    },
+    cepal: {
+      "01-01": "Año Nuevo",
+      "03-09": "Eid al-Fitr",
+      "03-26": "Viernes Santo",
+      "05-17": "Eid al-Adha",
+      "06-21": "Día Nacional de los Pueblos Indígenas",
+      "06-28": "San Pedro y San Pablo",
+      "09-17": "Fiestas Patrias",
+      "10-11": "Encuentro de Dos Mundos",
+      "11-01": "Día de Todos los Santos",
+      "12-08": "Inmaculada Concepción"
+    }
+  }
 };
-const CEPAL = {
-  "01-01": "Año Nuevo",
-  "03-20": "Eid al-Fitr",
-  "04-03": "Viernes Santo",
-  "05-01": "Día Nacional del Trabajo",
-  "05-27": "Eid al-Adha",
-  "06-29": "San Pedro y San Pablo",
-  "09-18": "Independencia Nacional",
-  "10-12": "Encuentro de Dos Mundos",
-  "12-08": "Inmaculada Concepción",
-  "12-25": "Navidad"
-};
+const LAST = Math.max(...Object.keys(FERIADOS).map(Number));
 
 // ---------- Textos ----------
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -85,10 +124,10 @@ const daysBetween = (a, b) => Math.round((b - a) / 864e5);
 // kind: color de la fecha (los domingos van en rojo). tag: feriado con nombre, que se indica en texto.
 function info(d) {
   const dow = d.getDay();
-  const known = d.getFullYear() === YEAR;
+  const data = FERIADOS[d.getFullYear()];
   const k = keyOf(d);
-  const chileName = known ? CHILE[k] || null : null;
-  const cepalName = known ? CEPAL[k] || null : null;
+  const chileName = data ? data.chile[k] || null : null;
+  const cepalName = data ? data.cepal[k] || null : null;
   const red = !!chileName || dow === 0;
   const kind = red && cepalName ? "both" : red ? "chile" : cepalName ? "cepal" : "none";
   const tag = chileName && cepalName ? "both" : chileName ? "chile" : cepalName ? "cepal" : null;
@@ -103,16 +142,17 @@ function label(i) {
 }
 
 function nextHoliday(d) {
-  for (let x = add(d, 1); x.getFullYear() === YEAR; x = add(x, 1)) if (info(x).tag) return x;
+  for (let x = add(d, 1); x.getFullYear() <= LAST; x = add(x, 1)) if (info(x).tag) return x;
   return null;
 }
 
 function nextText(d, long) {
   const n = nextHoliday(d);
-  if (!n) return d.getFullYear() === YEAR ? "No quedan feriados en " + YEAR : "Faltan los feriados de " + d.getFullYear();
+  if (!n) return d.getFullYear() > LAST ? "Faltan los feriados de " + d.getFullYear() : "No hay más feriados cargados";
   const diff = daysBetween(d, n);
   if (!long) return "Próx. feriado: " + DIAS_C[n.getDay()] + " " + n.getDate() + " " + MESES_C[n.getMonth()];
-  return "Próximo feriado: " + DIAS[n.getDay()] + " " + n.getDate() + " de " + MESES[n.getMonth()] + ", " + (diff === 1 ? "mañana" : "en " + diff + " días");
+  const anio = n.getFullYear() !== d.getFullYear() ? " de " + n.getFullYear() : "";
+  return "Próximo feriado: " + DIAS[n.getDay()] + " " + n.getDate() + " de " + MESES[n.getMonth()] + anio + ", " + (diff === 1 ? "mañana" : "en " + diff + " días");
 }
 
 const numColor = k => (k === "cepal" ? C.cepal : k === "none" ? C.ink : C.chile);
