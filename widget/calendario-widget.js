@@ -5,7 +5,8 @@
 // Calendario Chile y CEPAL · widget para Scriptable (iOS)
 // Tamaños: pequeño, mediano y grande en la pantalla de inicio;
 // circular, rectangular y en línea en la pantalla bloqueada.
-// Muestra los feriados y, bajo la fecha, los eventos del día del calendario Casa del iPhone, con su hora.
+// Muestra los feriados y, bajo la fecha, lo que viene del calendario Casa del iPhone con su hora: lo que queda
+// de hoy y los eventos de los próximos días, agrupados por día. No muestra días pasados.
 // Al tocar el widget se abre la app web.
 
 const APP_URL = "https://pablocarvallo.github.io/calendario/";
@@ -171,6 +172,9 @@ const tagTint = t => (t === "cepal" ? C.cepalTint : C.chileTint);
 
 // ---------- Eventos del calendario Casa ----------
 // Se leen del calendario del iPhone (Scriptable pide permiso la primera vez que el script corre en la app).
+// El widget muestra solo lo que viene: lo que queda de hoy y los eventos de los próximos días, agrupados por día.
+// Nunca muestra días pasados ni eventos que ya terminaron.
+const DIAS_AGENDA = 30;
 const hhmm = d => pad(d.getHours()) + ":" + pad(d.getMinutes());
 
 async function leerEventos(desde, hasta) {
@@ -197,7 +201,8 @@ function eventosDelDia(eventos, d) {
     else if (s >= d0) { hora = hhmm(s); if (f > s && f <= d1) fin = f < d1 ? hhmm(f) : "24:00"; }
     else if (f <= d1) fin = hhmm(f);
     else todo = true;
-    out.push({ titulo: e.title || "Sin título", todo, hora, fin, inicio: s, termino: f });
+    const titulo = e.title || "Sin título";
+    out.push({ id: (e.identifier || titulo) + "|" + +s, titulo, todo, hora, fin, inicio: s, termino: f });
   }
   const orden = x => (x.todo ? "0" : x.hora === null ? "1" : "2" + x.hora);
   return out.sort((a, b) => (orden(a) < orden(b) ? -1 : orden(a) > orden(b) ? 1 : a.titulo.localeCompare(b.titulo, "es")));
@@ -207,14 +212,54 @@ function eventosDelDia(eventos, d) {
 const terminado = (x, ahora) => !x.todo && (+x.termino > +x.inicio ? +x.termino <= +ahora : +x.inicio + 30 * 60000 <= +ahora);
 const cuando = x => (x.todo ? "Todo el día" : x.hora ? x.hora : "hasta " + x.fin);
 
-// Lista que cabe en «max» líneas. Si no caben todos, primero se quitan los que ya terminaron, y si aún
-// sobran, la última línea dice cuántos más quedan.
-function recortar(lista, max, ahora) {
-  if (lista.length <= max) return { ver: lista, mas: 0 };
-  const vigentes = lista.filter(x => !terminado(x, ahora));
-  const base = vigentes.length ? vigentes : lista;
-  if (base.length <= max) return { ver: base, mas: 0 };
-  return { ver: base.slice(0, max - 1), mas: base.length - (max - 1) };
+// Agenda: desde hoy, cada día que tiene eventos pendientes. Un evento de varios días aparece una sola vez,
+// el primer día en que se ve (hoy, si ya había empezado).
+function armarAgenda(crudos, hoy, ahora) {
+  const vistos = new Set(), dias = [];
+  for (let k = 0; k <= DIAS_AGENDA; k++) {
+    const d = add(hoy, k);
+    const items = eventosDelDia(crudos, d).filter(x => {
+      if (terminado(x, ahora) || vistos.has(x.id)) return false;
+      vistos.add(x.id);
+      return true;
+    });
+    if (items.length) dias.push({ d, k, items });
+  }
+  return dias;
+}
+
+function etiquetaDia(g, hoy) {
+  if (g.k === 0) return "Hoy";
+  if (g.k === 1) return "Mañana";
+  return cap(DIAS_C[g.d.getDay()]) + " " + g.d.getDate() + (g.d.getMonth() !== hoy.getMonth() ? " " + MESES_C[g.d.getMonth()] : "");
+}
+
+// Cuántos días y eventos caben en «lineas»: cada evento ocupa una línea y el nombre de cada día (con su espacio),
+// «costoDia» líneas. Un día se muestra solo si cabe al menos uno de sus eventos. Los presupuestos de cada tamaño se
+// calcularon con el alto real de las fuentes (Avenir Next) para que nada quede cortado.
+function planAgenda(dias, lineas, costoDia = 0.8) {
+  const plan = [];
+  let usado = 0;
+  for (const g of dias) {
+    if (usado + costoDia + 1 > lineas + 1e-6) break;
+    usado += costoDia;
+    const items = [];
+    for (const x of g.items) {
+      if (usado + 1 > lineas + 1e-6) break;
+      items.push(x);
+      usado += 1;
+    }
+    plan.push({ d: g.d, k: g.k, items });
+    if (items.length < g.items.length) break;
+  }
+  return { plan, visibles: plan.reduce((n, g) => n + g.items.length, 0) };
+}
+
+// Lista plana (para la pantalla bloqueada): «Mañana 18:30 Clases de bajo»
+function proximos(agenda, hoy) {
+  const out = [];
+  for (const g of agenda) for (const x of g.items) out.push({ ...x, linea: (g.k === 0 ? "" : etiquetaDia(g, hoy) + " ") + (x.todo ? "" : cuando(x) + " ") + x.titulo });
+  return out;
 }
 
 // ---------- Piezas del widget ----------
@@ -281,7 +326,7 @@ function daySheet(parent, d, o) {
   return col;
 }
 
-// Tarjeta del día anterior o siguiente
+// Tarjeta de un día vecino (el widget solo usa la del día siguiente)
 function neighborCard(parent, d, size, align) {
   const i = info(d);
   const c = parent.addStack();
@@ -302,8 +347,8 @@ function neighborCard(parent, d, size, align) {
   return c;
 }
 
-// Fila de un evento: hora en una píldora verde y título; los que ya terminaron van en gris
-function eventRow(parent, x, o, ahora) {
+// Fila de un evento: hora en una píldora verde y título
+function eventRow(parent, x, o) {
   const r = parent.addStack();
   r.layoutHorizontally();
   r.centerAlignContent();
@@ -319,35 +364,33 @@ function eventRow(parent, x, o, ahora) {
   else text(p, cuando(x), x.hora ? F.num(o.size * 1.05) : F.bold(o.size * 0.72), C.casaInk, 1, 0.5);
   p.addSpacer();
   r.addSpacer(o.size * 0.5);
-  text(r, x.titulo, F.demi(o.size), terminado(x, ahora) ? C.muted : C.ink, 1, 0.75);
+  text(r, x.titulo, F.demi(o.size), C.ink, 1, 0.75);
   r.addSpacer();
   return r;
 }
 
-function eventList(parent, lista, max, o, ahora) {
-  const { ver, mas } = recortar(lista, max, ahora);
-  ver.forEach((x, k) => {
-    if (k) parent.addSpacer(o.gap);
-    eventRow(parent, x, o, ahora);
-  });
-  if (mas) {
-    parent.addSpacer(o.gap);
-    row(parent, "left", r => {
-      r.addSpacer(o.pill + o.size * 0.5);
-      text(r, "+" + mas + (mas === 1 ? " evento más" : " eventos más"), F.demi(o.size * 0.9), C.muted, 1, 0.7);
+// Agenda agrupada por día: «HOY», «MAÑANA», «VIE 11»… y debajo sus eventos
+function agendaList(parent, p, o, hoy) {
+  p.plan.forEach((g, n) => {
+    if (n) parent.addSpacer(o.gapDia);
+    row(parent, "left", r => text(r, etiquetaDia(g, hoy).toUpperCase(), F.bold(o.size * 0.78), C.casa, 1, 0.7));
+    parent.addSpacer(o.gap * 0.6);
+    g.items.forEach((x, k) => {
+      if (k) parent.addSpacer(o.gap);
+      eventRow(parent, x, o);
     });
-  }
+  });
 }
 
 // ---------- Tamaños ----------
-function small(w, d, ev, ahora) {
-  const quedan = ev.filter(x => !terminado(x, ahora));
-  if (!quedan.length) {
+function small(w, d, agenda) {
+  const p = planAgenda(agenda, 2.8);
+  if (!p.visibles) {
     w.setPadding(10, 10, 10, 10);
     daySheet(w, d, { month: 12, weekday: 12, num: 58, chip: 10, next: 9.5 });
     return;
   }
-  // Con eventos: número a la izquierda, mes y día al lado, y debajo lo que queda del día
+  // Con eventos: número a la izquierda, mes y día al lado, y debajo lo que viene
   const i = info(d);
   w.setPadding(12, 12, 12, 12);
   const top = w.addStack();
@@ -365,66 +408,61 @@ function small(w, d, ev, ahora) {
   if (i.tag) text(c, label(i), F.demi(9), tagInk(i.tag), 1, 0.6);
   top.addSpacer();
   w.addSpacer(8);
-  eventList(w, quedan, 3, { size: 11, pill: 40, gap: 5 }, ahora);
+  agendaList(w, p, { size: 11, pill: 40, gap: 4, gapDia: 6 }, d);
   w.addSpacer();
 }
 
-function medium(w, d, ev, ahora) {
+function medium(w, d, agenda) {
   w.setPadding(12, 14, 12, 12);
   const i = info(d);
+  const p = planAgenda(agenda, i.tag ? 4.6 : 4.8);
   const h = w.addStack();
   h.layoutHorizontally();
   h.centerAlignContent();
   const left = daySheet(h, d, { month: 12, weekday: 12, num: 62, chip: 10 });
-  left.size = new Size(ev.length ? 128 : 140, 0);
+  left.size = new Size(p.visibles ? 128 : 140, 0);
   h.addSpacer(10);
   const right = h.addStack();
   right.layoutVertically();
-  if (ev.length) {
-    // Eventos del día en lugar del día anterior y el siguiente, centrados en el alto
-    right.addSpacer();
+  right.addSpacer();
+  if (p.visibles) {
+    // Lo que viene, en lugar del día anterior y el siguiente
     if (i.tag) {
       row(right, "left", r => text(r, i.name, F.demi(11), C.ink, 1, 0.7));
       right.addSpacer(6);
     }
-    eventList(right, ev, 4, { size: 11.5, pill: 44, gap: 6 }, ahora);
+    agendaList(right, p, { size: 11.5, pill: 44, gap: 5, gapDia: 7 }, d);
     right.addSpacer();
     return;
   }
+  // Sin eventos próximos: el feriado (o el próximo) y el día siguiente
   row(right, "left", r => {
     if (i.tag) text(r, i.name, F.demi(12), C.ink, 2, 0.7);
     else text(r, nextText(d, true), F.medium(11), C.muted, 2, 0.7);
   });
+  right.addSpacer(4);
+  row(right, "left", r => text(r, "Sin eventos próximos", F.medium(10), C.muted, 1, 0.7));
   right.addSpacer();
-  neighborCard(right, add(d, -1), 24);
-  right.addSpacer(6);
   neighborCard(right, add(d, 1), 24);
 }
 
-function large(w, d, ev, ahora) {
-  if (ev.length) {
-    // Con eventos: la hoja se achica y los eventos van bajo la fecha
-    // Con uno o dos eventos queda espacio para una hoja más grande
-    const pocos = ev.length <= 2;
+// «lineas»: líneas de agenda que caben con la hoja grande y con la hoja chica (más en los widgets altos)
+function large(w, d, agenda, lineas) {
+  const tag = info(d).tag;
+  const pGrande = planAgenda(agenda, lineas.grande);
+  const pChica = planAgenda(agenda, lineas.chica + (tag ? 0 : 0.6));   // sin feriado no va el nombre bajo la fecha
+  if (pChica.visibles) {
+    // Con eventos: la hoja del día y debajo lo que viene. Si caben más eventos con la hoja chica, se achica.
+    const chica = pChica.visibles > pGrande.visibles;
     w.setPadding(14, 16, 14, 16);
-    if (pocos) w.addSpacer();
-    daySheet(w, d, pocos ? { month: 18, weekday: 16, num: 92, chip: 13 } : { month: 16, weekday: 14, num: 64, chip: 12 });
-    w.addSpacer(10);
-    eventList(w, ev, 4, { size: 13, pill: 52, gap: 7 }, ahora);
     w.addSpacer();
-    const rule = w.addStack();
-    rule.layoutHorizontally();
-    rule.backgroundColor = C.line;
-    rule.size = new Size(0, 1.5);
-    rule.addSpacer();
-    w.addSpacer(10);
-    const nb = w.addStack();
-    nb.layoutHorizontally();
-    neighborCard(nb, add(d, -1), 24, "left");
-    nb.addSpacer(10);
-    neighborCard(nb, add(d, 1), 24, "right");
+    daySheet(w, d, chica ? { month: 16, weekday: 14, num: 64, chip: 12, name: 12, gap: 3 } : { month: 18, weekday: 16, num: 92, chip: 13, name: 14, gap: 4 });
+    w.addSpacer(12);
+    agendaList(w, chica ? pChica : pGrande, { size: 13, pill: 52, gap: 6, gapDia: 9 }, d);
+    w.addSpacer();
     return;
   }
+  // Sin eventos próximos: la hoja grande y el día siguiente (nunca el anterior)
   w.setPadding(16, 16, 16, 16);
   w.addSpacer();
   daySheet(w, d, { month: 20, weekday: 18, num: 118, chip: 14, name: 16, gap: 6, next: 13, long: true });
@@ -437,38 +475,29 @@ function large(w, d, ev, ahora) {
   w.addSpacer(12);
   const nb = w.addStack();
   nb.layoutHorizontally();
-  neighborCard(nb, add(d, -1), 30, "left");
-  nb.addSpacer(10);
-  neighborCard(nb, add(d, 1), 30, "right");
+  neighborCard(nb, add(d, 1), 30, "left");
 }
 
-function circular(w, d, ev, ahora) {
+function circular(w, d, agenda) {
   const i = info(d);
-  const quedan = ev.filter(x => !terminado(x, ahora)).length;
+  const hoy = agenda.length && agenda[0].k === 0 ? agenda[0].items.length : 0;
   w.addAccessoryWidgetBackground = true;
   w.setPadding(2, 2, 2, 2);
   row(w, "center", r => text(r, DIAS_C[i.dow].toUpperCase(), F.bold(10), Color.white()));
   row(w, "center", r => text(r, String(d.getDate()), F.num(26), Color.white(), 1, 0.7));
   if (i.tag) row(w, "center", r => text(r, "FERIADO", F.bold(7), Color.white()));
-  else if (quedan) row(w, "center", r => text(r, quedan + (quedan === 1 ? " EVENTO" : " EVENTOS"), F.bold(7), Color.white(), 1, 0.6));
+  else if (hoy) row(w, "center", r => text(r, hoy + (hoy === 1 ? " EVENTO" : " EVENTOS"), F.bold(7), Color.white(), 1, 0.6));
 }
 
-const lineaEvento = x => (x.todo ? "" : cuando(x) + " ") + x.titulo;
-
-function rectangular(w, d, ev, ahora) {
+function rectangular(w, d, agenda) {
   const i = info(d);
-  const quedan = ev.filter(x => !terminado(x, ahora));
+  const lista = proximos(agenda, d);
   w.setPadding(0, 0, 0, 0);
-  if (quedan.length) {
-    // Fecha (y feriado) arriba; debajo, lo que queda del día
+  if (lista.length) {
+    // Fecha (y feriado) arriba; debajo, los dos próximos eventos
     const fecha = cap(DIAS_C[i.dow]) + " " + d.getDate() + " " + MESES_C[d.getMonth()] + (i.tag ? " · Feriado" : "");
     row(w, "left", r => text(r, fecha, F.bold(13), Color.white(), 1, 0.6));
-    const [a, b] = quedan;
-    row(w, "left", r => text(r, lineaEvento(a), F.medium(12), Color.white(), 1, 0.7));
-    if (b) {
-      const extra = quedan.length > 2 ? "  +" + (quedan.length - 2) : "";
-      row(w, "left", r => text(r, lineaEvento(b) + extra, F.medium(12), Color.white(), 1, 0.7));
-    }
+    for (const x of lista.slice(0, 2)) row(w, "left", r => text(r, x.linea, F.medium(12), Color.white(), 1, 0.7));
     return;
   }
   row(w, "left", r => text(r, cap(DIAS[i.dow]) + " " + d.getDate() + " de " + MESES[d.getMonth()], F.bold(14), Color.white(), 1, 0.7));
@@ -480,42 +509,45 @@ function rectangular(w, d, ev, ahora) {
   }
 }
 
-function inline(w, d, ev, ahora) {
+function inline(w, d, agenda) {
   const i = info(d);
   const head = cap(DIAS_C[i.dow]) + " " + d.getDate() + " " + MESES_C[d.getMonth()];
-  // El próximo evento con hora que no ha terminado; si no hay, uno de todo el día; si no, el feriado
-  const quedan = ev.filter(x => !terminado(x, ahora));
-  const prox = quedan.find(x => !x.todo) || quedan[0];
-  const tail = prox ? lineaEvento(prox) : i.tag ? label(i) : nextText(d, false).replace("Próx. feriado:", "próx. feriado");
+  // El próximo evento; si no hay, el feriado o el próximo feriado
+  const [prox] = proximos(agenda, d);
+  const tail = prox ? prox.linea : i.tag ? label(i) : nextText(d, false).replace("Próx. feriado:", "próx. feriado");
   w.addText(head + " · " + tail);
 }
 
 // Próxima actualización: a medianoche, al empezar o terminar un evento de hoy, y a lo más cada 30 minutos
 // (iOS decide el momento exacto)
-function proximaActualizacion(ev, ahora, hoy) {
+function proximaActualizacion(agenda, ahora, hoy) {
   let t = +new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1, 0, 1);
   t = Math.min(t, +ahora + 30 * 60000);
-  for (const x of ev) for (const m of [x.inicio, x.termino]) if (+m > +ahora + 60000) t = Math.min(t, +m + 30000);
+  const deHoy = agenda.length && agenda[0].k === 0 ? agenda[0].items : [];
+  for (const x of deHoy) for (const m of [x.inicio, x.termino]) if (+m > +ahora + 60000) t = Math.min(t, +m + 30000);
   return new Date(t);
 }
 
 // ---------- Armar y mostrar ----------
 const now = new Date();
 const today = ymd(now.getFullYear(), now.getMonth(), now.getDate());
-const family = config.widgetFamily || "medium";
-const eventos = eventosDelDia(await leerEventos(today, add(today, 1)), today);
+// En la app se ve la vista previa mediana. En un widget sin tamaño conocido (tamaños nuevos de iOS, como el widget
+// alto) se usa el diseño grande, que se adapta al alto.
+const family = config.widgetFamily || (config.runsInWidget ? "otro" : "medium");
+const agenda = armarAgenda(await leerEventos(today, add(today, DIAS_AGENDA + 1)), today, now);
 
 const w = new ListWidget();
 w.url = APP_URL;
-w.refreshAfterDate = proximaActualizacion(eventos, now, today);
+w.refreshAfterDate = proximaActualizacion(agenda, now, today);
 if (!family.startsWith("accessory")) w.backgroundColor = C.paper;
 
-if (family === "small") small(w, today, eventos, now);
-else if (family === "large" || family === "extraLarge") large(w, today, eventos, now);
-else if (family === "accessoryCircular") circular(w, today, eventos, now);
-else if (family === "accessoryRectangular") rectangular(w, today, eventos, now);
-else if (family === "accessoryInline") inline(w, today, eventos, now);
-else medium(w, today, eventos, now);
+if (family === "small") small(w, today, agenda);
+else if (family === "medium") medium(w, today, agenda);
+else if (family === "large" || family === "extraLarge") large(w, today, agenda, { grande: 2.8, chica: 4.6 });
+else if (family === "accessoryCircular") circular(w, today, agenda);
+else if (family === "accessoryRectangular") rectangular(w, today, agenda);
+else if (family === "accessoryInline") inline(w, today, agenda);
+else large(w, today, agenda, { grande: 7.4, chica: 9.2 });   // tamaños más altos o nuevos de iOS
 
 if (config.runsInWidget) {
   Script.setWidget(w);

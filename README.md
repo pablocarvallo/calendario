@@ -39,18 +39,19 @@ Los eventos se vuelven a leer al abrir la app (la función guarda una copia de 5
 
 iOS no permite widgets para apps web, así que el widget usa la app gratuita **Scriptable**. Hay tamaños pequeño, mediano y grande para la pantalla de inicio, y circular, rectangular y en línea para la pantalla bloqueada. Al tocarlo se abre el calendario en Safari.
 
-Muestra la fecha y los feriados, y bajo la fecha los eventos del día del calendario **Casa** del iPhone, con su hora, como la app. Los lee directo del calendario del iPhone, así que no necesita el link público ni la llave. Según el tamaño:
+Muestra la fecha y los feriados, y bajo la fecha lo que viene en el calendario **Casa** del iPhone, con su hora: lo que queda de hoy y los eventos de los próximos 30 días, agrupados por día (**Hoy**, **Mañana**, **Vie 11**…). No muestra días pasados ni eventos que ya terminaron, y un evento de varios días aparece una sola vez. Los lee directo del calendario del iPhone, así que no necesita el link público ni la llave. Según el tamaño:
 
-| Tamaño | Con eventos |
+| Tamaño | Con eventos próximos |
 |---|---|
-| Pequeño | Número y mes arriba; debajo, lo que queda del día (hasta 3 líneas) |
-| Mediano | Hoja del día a la izquierda; a la derecha, los eventos del día (hasta 4) en lugar del día anterior y el siguiente |
-| Grande | Hoja del día más chica, los eventos (hasta 4) y abajo el día anterior y el siguiente |
+| Pequeño | Número y mes arriba; debajo, el próximo día con eventos |
+| Mediano | Hoja del día a la izquierda; a la derecha, los próximos días con sus eventos |
+| Grande | Hoja del día y debajo los próximos días con sus eventos (la hoja se achica si así caben más) |
+| Más alto (tamaños nuevos de iOS) | Igual que el grande, con más días |
 | Circular | Cuántos eventos quedan hoy (si no es feriado) |
-| Rectangular | Fecha y los dos próximos eventos del día |
-| En línea | Fecha y el próximo evento con hora |
+| Rectangular | Fecha y los dos próximos eventos, con su día |
+| En línea | Fecha y el próximo evento, con su día |
 
-Los eventos que ya terminaron se ven en gris; si no caben todos, primero se quitan esos y luego la última línea dice cuántos más quedan. Un día sin eventos se ve igual que antes.
+Sin eventos en los próximos 30 días, el widget muestra el próximo feriado y el día siguiente.
 
 1. Instala **Scriptable** desde la App Store.
 2. Abre en Safari [el código del widget](https://raw.githubusercontent.com/pablocarvallo/calendario/main/widget/calendario-widget.js), selecciona todo el texto y cópialo.
@@ -64,7 +65,7 @@ Si ya tenías el widget, basta con reemplazar el código del script **Calendario
 
 Para mostrar otros calendarios, en **Editar widget → Parameter** escribe sus nombres separados por comas (por ejemplo `Casa, Trabajo`); vacío equivale a `Casa`.
 
-El widget pide actualizarse a medianoche, al empezar o terminar cada evento del día y a lo más cada media hora; iOS decide el momento exacto, así que un evento nuevo puede tardar unos minutos en aparecer. Si publicas la app en otra dirección (por ejemplo, Vercel), cambia la línea `APP_URL` al comienzo del script.
+El widget pide actualizarse a medianoche, al empezar o terminar cada evento de hoy y a lo más cada media hora; iOS decide el momento exacto, así que un evento nuevo puede tardar unos minutos en aparecer. Si publicas la app en otra dirección (por ejemplo, Vercel), cambia la línea `APP_URL` al comienzo del script.
 
 ## Agregar o cambiar feriados
 
