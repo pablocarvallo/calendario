@@ -39,15 +39,32 @@ Los eventos se vuelven a leer al abrir la app (la función guarda una copia de 5
 
 iOS no permite widgets para apps web, así que el widget usa la app gratuita **Scriptable**. Hay tamaños pequeño, mediano y grande para la pantalla de inicio, y circular, rectangular y en línea para la pantalla bloqueada. Al tocarlo se abre el calendario en Safari.
 
+Muestra la fecha y los feriados, y bajo la fecha los eventos del día del calendario **Casa** del iPhone, con su hora, como la app. Los lee directo del calendario del iPhone, así que no necesita el link público ni la llave. Según el tamaño:
+
+| Tamaño | Con eventos |
+|---|---|
+| Pequeño | Número y mes arriba; debajo, lo que queda del día (hasta 3 líneas) |
+| Mediano | Hoja del día a la izquierda; a la derecha, los eventos del día (hasta 4) en lugar del día anterior y el siguiente |
+| Grande | Hoja del día más chica, los eventos (hasta 4) y abajo el día anterior y el siguiente |
+| Circular | Cuántos eventos quedan hoy (si no es feriado) |
+| Rectangular | Fecha y los dos próximos eventos del día |
+| En línea | Fecha y el próximo evento con hora |
+
+Los eventos que ya terminaron se ven en gris; si no caben todos, primero se quitan esos y luego la última línea dice cuántos más quedan. Un día sin eventos se ve igual que antes.
+
 1. Instala **Scriptable** desde la App Store.
 2. Abre en Safari [el código del widget](https://raw.githubusercontent.com/pablocarvallo/calendario/main/widget/calendario-widget.js), selecciona todo el texto y cópialo.
-3. En Scriptable, toca **+**, pega el código y, arriba, cambia el nombre del script a **Calendario**. Toca **▶** para ver una vista previa.
+3. En Scriptable, toca **+**, pega el código y, arriba, cambia el nombre del script a **Calendario**. Toca **▶** para ver una vista previa: la primera vez Scriptable pide acceso a los calendarios; tócalo en **Permitir acceso total** (sin ese permiso el widget muestra solo los feriados).
 4. En la pantalla de inicio, mantén presionado un espacio vacío, toca **Editar → Agregar widget**, busca **Scriptable**, elige el tamaño y toca **Agregar widget**.
 5. Mantén presionado el widget nuevo, toca **Editar widget** y en **Script** elige **Calendario**.
 
 Para la pantalla bloqueada: mantenla presionada, toca **Personalizar → Pantalla bloqueada**, agrega un widget de Scriptable y elige el script **Calendario**.
 
-El widget se actualiza solo cada medianoche. Si publicas la app en otra dirección (por ejemplo, Vercel), cambia la línea `APP_URL` al comienzo del script.
+Si ya tenías el widget, basta con reemplazar el código del script **Calendario** en Scriptable (pasos 2 y 3) y tocar **▶** una vez para dar el permiso.
+
+Para mostrar otros calendarios, en **Editar widget → Parameter** escribe sus nombres separados por comas (por ejemplo `Casa, Trabajo`); vacío equivale a `Casa`.
+
+El widget pide actualizarse a medianoche, al empezar o terminar cada evento del día y a lo más cada media hora; iOS decide el momento exacto, así que un evento nuevo puede tardar unos minutos en aparecer. Si publicas la app en otra dirección (por ejemplo, Vercel), cambia la línea `APP_URL` al comienzo del script.
 
 ## Agregar o cambiar feriados
 
