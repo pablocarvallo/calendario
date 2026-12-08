@@ -189,6 +189,56 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .ln span{font-size:.8rem;font-weight:600;color:var(--muted)}
 .empty{margin:0;padding:14px 16px;border-radius:18px;background:var(--paper);color:var(--muted);font-size:.9rem}
 
+/* ---------- Eventos del calendario Casa (bajo la fecha) ---------- */
+:root{--casa:#2F7D6B;--casa-ink:#1F5E50;--casa-tint:#DCEEE7}
+:root[data-theme="dark"]{--casa:#6CC2A8;--casa-ink:#8FD6C0;--casa-tint:#1D3A32}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--casa:#6CC2A8;--casa-ink:#8FD6C0;--casa-tint:#1D3A32}}
+/* Con eventos la hoja se ajusta a la pantalla y la lista se desplaza si no cabe */
+.app:has(.sheet:not([data-ev="none"])){height:100%}
+.sheet[data-ev="few"] .num{font-size:min(54vw,28vh,14rem);margin:6px 0 10px}
+.sheet[data-ev="many"] .num{font-size:min(44vw,21vh,11rem);margin:4px 0 8px}
+.sheet:not([data-ev="none"]) .hname{margin-top:8px}
+/* Los eventos van justo bajo la fecha (y el nombre del feriado); «Próximo feriado» queda después */
+.events,.connect-casa,.ev-note{order:1}
+.hname.next{order:2}
+.sheet:not([data-ev="none"]) .hname.next{margin-top:10px}
+.events{list-style:none;margin:12px 0 0;padding:0;width:100%;max-width:380px;min-height:0;flex:0 1 auto;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;text-align:left;-webkit-user-select:text;user-select:text}
+.ev{display:grid;grid-template-columns:58px 1fr;align-items:center;gap:10px;padding:8px 12px 8px 8px;border-radius:16px;background:var(--soft);flex:none}
+.et{min-height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:12px;background:var(--casa-tint);color:var(--casa-ink);font-variant-numeric:tabular-nums;text-align:center}
+.et b{font-family:var(--f-display);font-weight:800;font-stretch:75%;font-size:1.2rem;line-height:1}
+.et small{font-size:.68rem;font-weight:700;line-height:1.1;opacity:.85}
+.et.all b{font-family:var(--f-body);font-stretch:100%;font-size:.7rem;font-weight:800;letter-spacing:.02em;line-height:1.15}
+.en{min-width:0;display:flex;flex-direction:column;gap:1px}
+.en strong{font-weight:700;font-size:.98rem;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.en small{font-size:.78rem;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.connect-casa{margin:12px 0 0;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:999px;background:var(--casa-tint);color:var(--casa-ink);font-weight:700;font-size:.85rem}
+.connect-casa::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--casa)}
+.ev-note{margin:10px 0 0;font-size:.78rem;font-weight:600;color:var(--muted)}
+
+/* Punto en los días con eventos (vista de un mes) */
+.mgrid .d{position:relative}
+.mgrid .d.hasev::after{content:"";position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--casa)}
+.mgrid .d.sel.hasev::after{background:var(--paper)}
+.legend .lv{background:var(--casa);width:6px;height:6px}
+
+/* Ajustes del calendario Casa (al final de la vista del año) y panel para conectarlo */
+.casa-card{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:20px;background:var(--paper)}
+.casa-card p{margin:0;font-size:.88rem;line-height:1.35;color:var(--muted)}
+.casa-card strong{color:var(--ink)}
+.casa-acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{height:40px;padding:0 16px;border-radius:12px;background:var(--soft);font-weight:700;font-size:.88rem}
+.btn.main-btn{background:var(--ink);color:var(--paper)}
+.btn:disabled{opacity:.5;cursor:default}
+.form{display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:22px;background:var(--paper)}
+.form h3{margin:0;font-family:var(--f-display);font-weight:800;font-size:1.4rem;line-height:1.1}
+.form ol{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:8px;font-size:.88rem;line-height:1.4;color:var(--muted)}
+.form ol b{color:var(--ink)}
+.form label{display:flex;flex-direction:column;gap:6px;font-size:.8rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.form input{height:46px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:500 16px var(--f-body);text-transform:none;letter-spacing:0}
+.form input:focus{outline:none;border-color:var(--casa)}
+.form .hint{font-size:.78rem;font-weight:500;letter-spacing:0;text-transform:none}
+.form .err{margin:0;padding:10px 12px;border-radius:12px;background:var(--chile-tint);color:var(--chile-ink);font-size:.86rem;font-weight:600}
+
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* Base: márgenes seguros del iPhone y reinicio mínimo */
@@ -201,7 +251,7 @@ body{margin:0;font-size:14px}
 <body>
 
 <main class="app" lang="es">
-  <article class="sheet" id="sheet" data-kind="none">
+  <article class="sheet" id="sheet" data-kind="none" data-ev="none">
     <div class="holes" aria-hidden="true"></div>
     <header class="top">
       <span class="yday" id="yday">2026</span>
@@ -227,6 +277,9 @@ body{margin:0;font-size:14px}
       <div class="num" id="num">29</div>
       <div class="status" id="status"></div>
       <p class="hname" id="hname"></p>
+      <ul class="events" id="events" aria-label="Eventos del calendario Casa" hidden></ul>
+      <button class="connect-casa" id="connectBtn" type="button" hidden>Conectar calendario Casa</button>
+      <p class="ev-note" id="evNote" hidden></p>
     </section>
 
     <hr class="rule">
@@ -270,9 +323,46 @@ body{margin:0;font-size:14px}
       <span><i class="le"></i>Feriado CEPAL</span>
       <span><i class="lb"></i>Ambos</span>
       <span><i class="ls">D</i>Domingos</span>
+      <span id="legendCasa" hidden><i class="lv"></i>Evento Casa</span>
     </div>
     <div class="year" id="yearView"></div>
     <div id="monthView" hidden></div>
+    <section class="casa-card" id="casaCard" aria-label="Calendario Casa">
+      <p id="casaInfo">El calendario Casa no está conectado.</p>
+      <div class="casa-acts">
+        <button class="btn main-btn" id="casaConnect" type="button">Conectar</button>
+        <button class="btn" id="casaRefresh" type="button" hidden>Actualizar</button>
+        <button class="btn" id="casaOff" type="button" hidden>Desconectar</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="overlay" id="connect" hidden lang="es">
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="connectTitle">
+    <header class="phead">
+      <h2 id="connectTitle">Casa</h2>
+      <button class="icon-btn" id="connectClose" type="button" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none"/></svg>
+      </button>
+    </header>
+    <form class="form" id="connectForm" autocomplete="off" novalidate>
+      <h3>Conectar calendario Casa</h3>
+      <ol>
+        <li>En el iPhone, abre <b>Calendario → Calendarios</b>, toca <b>ⓘ</b> junto a <b>Casa</b>, activa <b>Calendario público</b>, toca <b>Compartir link</b> y luego <b>Copiar</b>.</li>
+        <li>En GitHub, en <b>pablocarvallo/datos → Actions → Llaves → Run workflow</b>, crea una llave con acción <b>crear</b> y tipo <b>dispositivo</b>, y copia el código del resumen (vale 15 minutos).</li>
+      </ol>
+      <label id="codeRow">Código o llave
+        <input id="codeInput" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345">
+        <span class="hint" id="codeHint">El código de 8 letras y números, o una llave ya canjeada.</span>
+      </label>
+      <label>Link del calendario
+        <input id="linkInput" type="url" inputmode="url" autocapitalize="none" spellcheck="false" placeholder="webcal://p…-caldav.icloud.com/published/2/…">
+        <span class="hint" id="linkHint">Queda guardado solo en el repositorio privado de datos.</span>
+      </label>
+      <p class="err" id="connectErr" hidden></p>
+      <button class="btn main-btn" id="connectGo" type="submit">Conectar</button>
+    </form>
   </div>
 </div>
 
@@ -391,6 +481,114 @@ body{margin:0;font-size:14px}
     return null;
   }
 
+  // ---------- Calendario Casa del iPhone ----------
+  // El calendario Casa se publica en iCloud y domesticas-api lo lee con la llave de este iPhone. El link del
+  // calendario queda solo en el repositorio privado de datos; aquí se guardan la llave y la última copia de los eventos.
+  const API = "https://domesticas-api.vercel.app";
+  const K_LLAVE = "calendario.llave", K_CASA = "calendario.casa";
+  const leerLocal = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const guardarLocal = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const fechaTxt = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  let llave = leerLocal(K_LLAVE);
+  let casa = leerLocal(K_CASA);     // { conectado, nombre, leido, pedido, porDia: { "AAAA-MM-DD": [eventos] } }
+  let casaAviso = "";               // problema que pide hacer algo (llave vencida, calendario ya no público)
+  let pidiendo = null;
+
+  const conectada = () => !!llave && !!(casa && casa.conectado);
+  const eventosDe = d => (conectada() && casa.porDia && casa.porDia[fechaTxt(d)]) || [];
+
+  async function api(ruta, op) {
+    op = op || {};
+    const h = {};
+    if (llave) h.Authorization = "Bearer " + llave;
+    if (op.body) h["Content-Type"] = "application/json";
+    const r = await fetch(API + ruta, { method: op.method || "GET", headers: h, body: op.body });
+    const c = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(c.error || "El servidor respondió " + r.status); e.status = r.status; throw e; }
+    return c;
+  }
+
+  // Eventos de los años cargados (hasta 1.150 días, desde un año atrás como máximo)
+  function rangoCasa() {
+    const t = today();
+    let desde = ymd(FIRST, 0, 1);
+    if (daysBetween(desde, t) > 366) desde = add(t, -366);
+    let hasta = ymd(LAST, 11, 31);
+    if (daysBetween(desde, hasta) > 1150) hasta = add(desde, 1150);
+    return "desde=" + fechaTxt(desde) + "&hasta=" + fechaTxt(hasta);
+  }
+
+  function cargarCasa(nuevo) {
+    if (!llave) return Promise.resolve();
+    if (pidiendo) return pidiendo;
+    pidiendo = (async () => {
+      try {
+        const c = await api("/api/calendario?" + rangoCasa() + (nuevo ? "&nuevo=1" : ""));
+        const porDia = {};
+        for (const e of c.eventos || []) (porDia[e.fecha] = porDia[e.fecha] || []).push(e);
+        casa = { conectado: !!c.conectado, nombre: c.nombre || "Casa", leido: c.leido || null, pedido: Date.now(), porDia };
+        guardarLocal(K_CASA, casa);
+        casaAviso = "";
+      } catch (e) {
+        if (e.status === 401) { llave = null; guardarLocal(K_LLAVE, null); casaAviso = "La llave del calendario Casa ya no es válida: vuelve a conectarlo."; }
+        else if (e.status === 502) casaAviso = e.message;
+        throw e;
+      } finally {
+        pidiendo = null;
+        pintarEventos();
+        pintarCasaCard();
+      }
+    })();
+    return pidiendo;
+  }
+  const refrescarCasa = () => { if (llave && (!casa || Date.now() - (casa.pedido || 0) > 120000)) cargarCasa(false).catch(() => {}); };
+
+  const nodo = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+
+  function pintarEventos() {
+    const lista = eventosDe(cur), $ev = $("events");
+    $ev.textContent = "";
+    for (const e of lista) {
+      const li = nodo("li", "ev"), t = nodo("span", "et"), n = nodo("span", "en");
+      let cuando;
+      if (e.todoElDia) { t.classList.add("all"); t.append(nodo("b", null, "Todo el día")); cuando = "Todo el día"; }
+      else if (e.hora) {
+        t.append(nodo("b", null, e.hora));
+        if (e.fin && e.fin !== e.hora) t.append(nodo("small", null, e.fin));
+        cuando = e.hora + (e.fin && e.fin !== e.hora ? " a " + e.fin : "");
+      } else { t.append(nodo("small", null, "hasta"), nodo("b", null, e.fin || "")); cuando = "Hasta las " + (e.fin || ""); }
+      const lugar = String(e.lugar || "").split("\n")[0].trim();
+      n.append(nodo("strong", null, e.titulo));
+      if (lugar) n.append(nodo("small", null, lugar));
+      li.append(t, n);
+      li.setAttribute("aria-label", cuando + ", " + e.titulo + (lugar ? ", " + lugar : ""));
+      t.setAttribute("aria-hidden", "true");
+      $ev.append(li);
+    }
+    $ev.hidden = !lista.length;
+    $ev.scrollTop = 0;
+    $sheet.dataset.ev = !lista.length ? "none" : lista.length <= 2 ? "few" : "many";
+    $("connectBtn").hidden = !(!llave || (casa && casa.conectado === false));
+    $("evNote").textContent = casaAviso;
+    $("evNote").hidden = !casaAviso || !same(cur, today());
+  }
+
+  function pintarCasaCard() {
+    const on = conectada(), info$ = $("casaInfo");
+    info$.textContent = "";
+    if (on) {
+      const p = casa.pedido ? new Date(casa.pedido) : null;
+      const cuando = !p ? "" : same(ymd(p.getFullYear(), p.getMonth(), p.getDate()), today()) ? "hoy a las " + pad(p.getHours()) + ":" + pad(p.getMinutes()) : "el " + p.getDate() + " de " + MESES[p.getMonth()];
+      info$.append("Calendario ", nodo("strong", null, casa.nombre || "Casa"), " conectado" + (cuando ? " · actualizado " + cuando : "") + ".");
+    } else {
+      info$.append(casaAviso || "El calendario Casa del iPhone no está conectado. Al conectarlo, sus eventos aparecen bajo la fecha, con la hora.");
+    }
+    $("casaConnect").hidden = on;
+    $("casaRefresh").hidden = !on;
+    $("casaOff").hidden = !on;
+    $("legendCasa").hidden = !on;
+  }
+
   let cur = clamp(today());
   let lastToday = today();
   let viewYear = cur.getFullYear();
@@ -444,6 +642,7 @@ body{margin:0;font-size:14px}
 
     neighbor($prev, add(cur, -1));
     neighbor($next, add(cur, 1));
+    pintarEventos();
 
     if (dir) {
       $main.classList.remove("go-next", "go-prev");
@@ -488,6 +687,7 @@ body{margin:0;font-size:14px}
     if (i.dow === 0 && !i.chile) c.push("sun");
     if (same(dt, today())) c.push("today");
     if (same(dt, cur)) c.push("sel");
+    if (eventosDe(dt).length) c.push("hasev");
     return c.join(" ");
   }
   const offset = (y, m) => (ymd(y, m, 1).getDay() + 6) % 7;
@@ -513,6 +713,7 @@ body{margin:0;font-size:14px}
     $monthView.hidden = true;
     $ynav.hidden = false;
     $back.hidden = true;
+    $("casaCard").hidden = false;
   }
 
   function showMonth(y, m) {
@@ -526,8 +727,8 @@ body{margin:0;font-size:14px}
     h += '</div><div class="wk" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="mgrid">';
     for (let k = 0; k < offset(y, m); k++) h += "<span></span>";
     for (let d = 1; d <= daysIn(y, m); d++) {
-      const dt = ymd(y, m, d), lb = label(info(dt));
-      h += '<button type="button" class="d ' + dayClass(dt) + '" data-d="' + d + '" aria-label="' + cap(DIAS[dt.getDay()]) + " " + d + " de " + MESES[m] + (lb ? ": " + lb : "") + '">' + d + "</button>";
+      const dt = ymd(y, m, d), lb = label(info(dt)), ne = eventosDe(dt).length;
+      h += '<button type="button" class="d ' + dayClass(dt) + '" data-d="' + d + '" aria-label="' + cap(DIAS[dt.getDay()]) + " " + d + " de " + MESES[m] + (lb ? ": " + lb : "") + (ne ? ", " + ne + (ne === 1 ? " evento" : " eventos") : "") + '">' + d + "</button>";
     }
     h += "</div></div>";
 
@@ -544,6 +745,7 @@ body{margin:0;font-size:14px}
     $monthView.innerHTML = h;
     $("backLabel").textContent = y;
     $monthView.hidden = false;
+    $("casaCard").hidden = true;
     $year.hidden = true;
     $ynav.hidden = true;
     $back.hidden = false;
@@ -552,6 +754,7 @@ body{margin:0;font-size:14px}
 
   function openCal() {
     showYear(cur.getFullYear());
+    pintarCasaCard();
     $ov.hidden = false;
     $ov.scrollTop = 0;
     $ov.classList.remove("open");
@@ -594,6 +797,7 @@ body{margin:0;font-size:14px}
   });
 
   document.addEventListener("keydown", e => {
+    if (!$cn.hidden) { if (e.key === "Escape") cerrarConectar(); return; }
     if (!$ov.hidden) { if (e.key === "Escape") closeCal(); return; }
     if (e.key === "ArrowLeft") go(-1);
     else if (e.key === "ArrowRight") go(1);
@@ -607,10 +811,108 @@ body{margin:0;font-size:14px}
     lastToday = t;
     render(0);
   }
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkNewDay(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { checkNewDay(); refrescarCasa(); } });
   setInterval(checkNewDay, 60000);
 
+  // ---------- Conectar el calendario Casa ----------
+  const $cn = $("connect"), $go = $("connectGo"), $err = $("connectErr");
+  const mostrarError = t => { $err.textContent = t || ""; $err.hidden = !t; };
+  function abrirConectar() {
+    $("codeInput").value = "";
+    $("linkInput").value = "";
+    $("codeHint").textContent = llave ? "Este iPhone ya tiene una llave: déjalo vacío para usarla." : "El código de 8 letras y números, o una llave ya canjeada.";
+    mostrarError(casaAviso);
+    $cn.hidden = false;
+    $cn.scrollTop = 0;
+    $cn.classList.remove("open");
+    void $cn.offsetWidth;
+    $cn.classList.add("open");
+    document.body.style.overflow = "hidden";
+  }
+  function cerrarConectar() {
+    $cn.hidden = true;
+    $cn.classList.remove("open");
+    if ($ov.hidden) document.body.style.overflow = "";
+  }
+  $("connectBtn").addEventListener("click", abrirConectar);
+  $("casaConnect").addEventListener("click", abrirConectar);
+  $("connectClose").addEventListener("click", cerrarConectar);
+
+  $("connectForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const codigo = $("codeInput").value.trim(), link = $("linkInput").value.trim();
+    mostrarError("");
+    if (!codigo && !llave) return mostrarError("Falta el código de GitHub.");
+    $go.disabled = true;
+    $go.textContent = "Conectando…";
+    try {
+      if (codigo) {
+        const corto = codigo.replace(/[^A-Za-z0-9]/g, "");
+        if (corto.length === 8 && codigo.length <= 10) {
+          const r = await fetch(API + "/api/emparejar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ codigo }) });
+          const c = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(c.error || "No fue posible canjear el código.");
+          if (c.tipo && c.tipo !== "dispositivo") throw new Error("Ese código creó una llave de tipo «" + c.tipo + "»: crea otro de tipo dispositivo.");
+          llave = c.llave;
+        } else if (/^[A-Za-z0-9_-]{30,}$/.test(codigo)) {
+          llave = codigo;
+        } else {
+          throw new Error("El código tiene 8 letras y números (por ejemplo ABCD-2345).");
+        }
+        guardarLocal(K_LLAVE, llave);
+      }
+      if (link) await api("/api/calendario", { method: "PUT", body: JSON.stringify({ url: link }) });
+      await cargarCasa(true);
+      if (!casa || !casa.conectado) throw new Error("Falta el link del calendario Casa (paso 1).");
+      casaAviso = "";
+      cerrarConectar();
+      pintarEventos();
+      pintarCasaCard();
+    } catch (x) {
+      if (x.status === 401) { llave = null; guardarLocal(K_LLAVE, null); }
+      mostrarError(x.status === 403 ? "Esa llave no permite leer el calendario: crea una de tipo dispositivo." : x.message === "Failed to fetch" || x.message === "Load failed" ? "Sin conexión con el servidor. Intenta de nuevo." : x.message);
+    } finally {
+      $go.disabled = false;
+      $go.textContent = "Conectar";
+    }
+  });
+
+  $("casaRefresh").addEventListener("click", async () => {
+    const b = $("casaRefresh");
+    b.disabled = true;
+    b.textContent = "Actualizando…";
+    try { await cargarCasa(true); } catch (e) { $("casaInfo").textContent = e.message === "Failed to fetch" || e.message === "Load failed" ? "Sin conexión: se muestran los últimos eventos guardados." : e.message; }
+    b.disabled = false;
+    b.textContent = "Actualizar";
+  });
+
+  // Desconectar pide un segundo toque: borra el link guardado en datos y olvida la llave de este iPhone
+  let confirmaOff = 0;
+  $("casaOff").addEventListener("click", async () => {
+    const b = $("casaOff");
+    if (Date.now() - confirmaOff > 4000) {
+      confirmaOff = Date.now();
+      b.textContent = "¿Desconectar?";
+      setTimeout(() => { if (Date.now() - confirmaOff >= 4000) b.textContent = "Desconectar"; }, 4100);
+      return;
+    }
+    confirmaOff = 0;
+    b.disabled = true;
+    try { await api("/api/calendario", { method: "DELETE" }); } catch (e) { /* se olvida igual en este iPhone */ }
+    llave = null;
+    casa = null;
+    casaAviso = "";
+    guardarLocal(K_LLAVE, null);
+    guardarLocal(K_CASA, null);
+    b.disabled = false;
+    b.textContent = "Desconectar";
+    pintarEventos();
+    pintarCasaCard();
+  });
+
   render(0);
+  pintarCasaCard();
+  if (llave) cargarCasa(false).catch(() => {});
   window.__cal = { info, label, setDate };
 })();
 </script>
